@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>残業管理</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1f2933; --sub:#6b7785; --line:#e3e7ec;
+    --ctl:#c62828; --ctl-bg:#fdecea; --care:#b26a00; --care-bg:#fff4dc;
+    --earn:#2e7d32; --earn-bg:#e8f5e9; --accent:#1565c0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 12px 60px}
+  h1{font-size:20px;margin:4px 0 12px}
+  h2{font-size:16px;margin:0 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .yearbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .yearbar b{font-size:18px}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}
+  .chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .chip.ctl{background:var(--ctl-bg);color:var(--ctl)}
+  .chip.care{background:var(--care-bg);color:var(--care)}
+  .chip.earn{background:var(--earn-bg);color:var(--earn)}
+  .bar{height:10px;background:#edf0f3;border-radius:6px;overflow:hidden;margin:6px 0 2px}
+  .bar > i{display:block;height:100%;background:var(--accent)}
+  .bar.over > i{background:var(--ctl)}
+  .muted{color:var(--sub);font-size:13px}
+  .warn{background:#fff1f0;border:1px solid #f5c2c0;color:#8a1c1c;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
+  .warn.y{background:#fff8e6;border-color:#f0d9a0;color:#7a4b00}
+  /* month rows */
+  .row{display:grid;grid-template-columns:66px 1fr 146px;gap:8px;align-items:center;
+    padding:10px;border-radius:10px;margin-bottom:6px;border-left:6px solid transparent;background:#fafbfc}
+  .row.ctl{background:var(--ctl-bg);border-left-color:var(--ctl)}
+  .row.care{background:var(--care-bg);border-left-color:var(--care)}
+  .row.earn{background:var(--earn-bg);border-left-color:var(--earn)}
+  .row .m{font-weight:700;font-size:16px}
+  .row .m small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
+  .row .info{font-size:13px}
+  .row .info .lim{font-weight:700;font-size:14px}
+  .row .status{font-size:12px;margin-top:2px}
+  .inp{display:flex;flex-direction:column;gap:4px}
+  .inp label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);justify-content:flex-end}
+  .inp input{width:58px;font:inherit;font-size:15px;padding:4px 6px;border:1px solid #c9d1d9;border-radius:6px;text-align:right;background:#fff}
+  .inp input.hol{font-size:13px;width:58px}
+  .inp input.yen{font-size:13px;width:76px}
+  .ok{color:var(--earn)} .ng{color:var(--ctl);font-weight:700} .yel{color:var(--care);font-weight:700}
+  /* grade cards */
+  .opt{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
+  .opt > div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .opt > div.rec{border:2px solid var(--accent);background:#f0f6ff}
+  .opt .t{font-weight:700}
+  .hl{color:#d32f2f;font-weight:800;font-size:22px}
+  .big{font-size:16px;margin:8px 0 2px}
+  .opt .row2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .opt .v{font-weight:800;font-size:17px}
+  details.more{margin-top:8px;font-size:13px}
+  details.more summary{font-weight:400;color:var(--accent)}
+  .segs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+  .seg{font-size:13px;padding:4px 10px;border-radius:999px}
+  .pick{cursor:pointer}
+  .pick:hover{border-color:var(--accent) !important}
+  .seg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  table.mt{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:14px}
+  table.mt th{font-size:12px;color:var(--sub);font-weight:400;text-align:left;border-bottom:1px solid var(--line);padding:4px}
+  table.mt td{padding:6px 4px;border-bottom:1px solid var(--line)}
+  table.mt td.n{text-align:right;white-space:nowrap}
+  table.mt .red{color:#d32f2f;font-weight:800;font-size:16px}
+  ul.info{margin:8px 0 0 18px;padding:0}
+  ul.info li{margin:2px 0}
+  .tag{font-size:11px;background:var(--accent);color:#fff;border-radius:4px;padding:0 6px;margin-left:6px}
+  details summary{cursor:pointer;font-weight:700}
+  .set{display:grid;grid-template-columns:1fr 160px;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px}
+  .u{display:flex;align-items:center;gap:4px}
+  .u > span{width:18px;font-size:13px;color:var(--sub);text-align:left}
+  .u > input{flex:1;min-width:0}
+  .set input{font:inherit;padding:4px 6px;border:1px solid #c9d1d9;border-radius:6px;width:100%;text-align:right}
+  .fx{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+  .fx td{padding:3px 4px}
+  .fx input{font:inherit;padding:4px 6px;border:1px solid #c9d1d9;border-radius:6px;width:100%}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  ul.notes{margin:6px 0 0 18px;padding:0;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>残業管理（36協定・社会保険の等級）</h1>
+
+  <div class="card">
+    <div class="yearbar">
+      <button id="prev">◀</button>
+      <b id="yearLabel"></b>
+      <button id="next">▶</button>
+    </div>
+  </div>
+
+  <div class="card" id="plan"></div>
+  <div class="card" id="kyotei"></div>
+  <div id="grades"></div>
+
+  <div class="card">
+    <h2>毎月の残業時間（月の合計を入力）</h2>
+    <div class="muted" style="margin-bottom:8px">
+      <span class="chip ctl">控える</span> 2〜4月勤務：4〜6月支給の給与で社会保険の等級が決まる月。残業すると10月支給から1年間の保険料が上がることがある<br>
+      <span class="chip care">注意</span> 6〜8月勤務：昇給後の給与と重なる月。2等級以上上がると12月支給から保険料が上がる（随時改定）<br>
+      <span class="chip earn">稼ぎ月</span> それ以外：残業しても等級に影響しない。月45hまで<br>
+      ※ 勤務月で入力します（給与は翌々月の支給）。<br>
+      ※ 残業＝時間外の合計。休日＝休日出勤した時間。深夜＝22時〜翌5時に働いた時間（残業に含まれる分もここに入力）。通勤＝その月に出た通勤手当（円）。休日・深夜・通勤はある月だけ<br>
+      ※ 通勤手当も等級の計算に入るので、<span class="chip ctl">控える</span>月は出社が多いと等級が上がりやすくなります<br>
+      ※ 自社の36協定の集計期間は 5月〜翌4月 です
+    </div>
+    <div id="months"></div>
+  </div>
+
+  <div class="card">
+    <details id="settingsBox">
+      <summary>設定（給与・保険料率など）</summary>
+      <div class="muted" style="margin-top:6px">初期値は仮の数字です。自分の給与明細の数字に変えてください。</div>
+      <div class="muted" style="margin-top:6px">
+        ・給与明細の金額をそのまま入れてください。基本給〜通信手当の合計が「固定給」として残業代の計算に使われます。<br>
+        ・住宅手当は残業代には入りませんが、保険料の等級には入ります。通勤手当は毎月の入力欄に入れてください。<br>
+        ・確かめ方：給与明細の残業手当 ÷ 2ヶ月前に働いた月の残業時間 ÷ 1.25 × 月平均所定労働時間 ＝ 働いた月の固定給 になればOK（残業代は働いた月の給与で計算されます）。<br>
+        ・保険料は明細の金額を入れるだけ。今の等級と料率（本人負担%）は自動で計算します。料率が変わった年も、新しい明細の金額を入れ直せばOK。<br>
+        ・ここに入れた金額はこの端末の中だけに保存され、どこにも送信されません。
+      </div>
+      <div class="set" id="setGrid"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>別の端末に引き継ぐ</h2>
+    <div class="muted">入力内容はこの端末に自動保存されます。別の端末に移すときは、①「引き継ぎコードをコピー」→ LINEやメールで自分に送る → ② 移したい端末でコードを貼り付けて「読み込む」。</div>
+    <div class="btns">
+      <button class="primary" id="copyCode">① 引き継ぎコードをコピー</button>
+    </div>
+    <textarea id="codeBox" rows="3" placeholder="② ここに引き継ぎコードを貼り付け" style="width:100%;margin-top:10px;font:inherit;font-size:12px;padding:6px;border:1px solid #c9d1d9;border-radius:6px"></textarea>
+    <div class="btns"><button id="loadCode">② 読み込む</button><span class="muted" id="codeMsg"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>注意</h2>
+    <ul class="notes">
+      <li>保険料・残業代は概算です（端数処理や会社の計算方法で少しずれます）。</li>
+      <li>等級が上がると保険料は増えますが、将来の厚生年金・傷病手当金も増えます。ここでは「今の手取り」だけで比べています。</li>
+      <li>所得税・住民税は残業代にほぼ一律にかかるので比較に含めていません。</li>
+      <li>賞与（7月・12月）は等級に影響しません。</li>
+      <li>社会保険料は翌月の給与から控除される前提です（例：11月分の保険料→12月支給で控除）。</li>
+      <li>月の出勤（支払基礎日数）が17日未満の月は、実際には等級の計算から外れます。</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ===== 標準報酬月額表（健康保険 50等級）=====
+const STD = [58000,68000,78000,88000,98000,104000,110000,118000,126000,134000,142000,150000,160000,170000,180000,190000,200000,220000,240000,260000,280000,300000,320000,340000,360000,380000,410000,440000,470000,500000,530000,560000,590000,620000,650000,680000,710000,750000,790000,830000,880000,930000,980000,1030000,1090000,1150000,1210000,1270000,1330000,1390000];
+const LOW = [0,63000,73000,83000,93000,101000,107000,114000,122000,130000,138000,146000,155000,165000,175000,185000,195000,210000,230000,250000,270000,290000,310000,330000,350000,370000,395000,425000,455000,485000,515000,545000,575000,605000,635000,665000,695000,730000,770000,810000,855000,905000,955000,1005000,1055000,1115000,1175000,1235000,1295000,1355000];
+
+const KEY = "zangyo-kanri-v2", OLDKEY = "zangyo-kanri-v1";
+const DEFAULT = {
+  settings:{
+    pensionAmt:"",        // 給与明細の厚生年金保険料（円）→ 今の標準報酬月額を逆算
+    kenpoAmt:"",          // 給与明細の健康保険料（円）→ 健保の料率を逆算
+    kodomoAmt:"",         // 給与明細の子ども・子育て支援金（円）→ 料率を逆算
+    kaigoAmt:"",          // 給与明細の介護保険料（円・40歳以上）→ 料率を逆算
+    kodomo:0.115,         // 子ども・子育て支援金 本人%
+    kihon:200000,         // 基本給（仮）
+    shokuno:80000,        // 職能給（仮）
+    seikin:5000,          // 精勤手当（仮）
+    tsushin:5000,         // 通信手当（仮）
+    raiseAmt:10000,       // 次の昇給で増える額（仮・月額）
+    pKihon:"", pShokuno:"", pTsushin:"", pSeikin:"",   // 昇給前の給与（前回の8月支給より前の明細）
+    raiseFrom:"2027-08",  // 昇給する支給月
+    allowance:15000,      // 毎月決まって出る、残業単価に入らない手当（住宅手当など）
+    hours:160,            // 月平均所定労働時間
+    kyoteiStart:5,        // 36協定の起算月（自社：5月〜翌4月）
+    autoMinGain:25000,    // 自動で②にする条件：①より手取りがこれ以上増える
+    autoMaxHours:25,      // 自動で②にする条件：②の毎月の残業がこれ以下
+    koyoAmt:"", grossAmt:"",   // 明細の雇用保険料・総支給額 → 雇用保険料率
+    bonus:"",             // 賞与の年間合計（見込み）
+    taxRate:"",           // 所得税率（空欄なら自動）
+    kenpo:4.635,          // 健康保険 本人%（ITS健保 9.27%の折半）
+    kaigo:0,              // 介護保険 本人%（40〜64歳のみ）
+    nenkin:9.15           // 厚生年金 本人%
+  },
+  months:{}
+};
+let state = load();
+const now = new Date();
+let viewYear = now.getFullYear();
+
+function migrate(st){   // 前の版（固定給1欄）の設定を引き継ぐ
+  if(st.kihon === undefined && st.fixedNow){
+    st.kihon = st.fixedNow; st.shokuno = 0; st.seikin = 0; st.tsushin = 0;
+    if(st.fixedNext) st.raiseAmt = st.fixedNext - st.fixedNow;
+  }
+  delete st.fixedNow; delete st.fixedNext;
+}
+function load(){
+  const def = JSON.parse(JSON.stringify(DEFAULT));
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.settings){ migrate(s.settings); s.settings = Object.assign(def.settings, s.settings); return s; }
+    const old = JSON.parse(localStorage.getItem(OLDKEY));   // 前の版の入力を引き継ぐ
+    if(old && old.months) def.months = old.months;
+  }catch(e){}
+  return def;
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){
+    if(!document.getElementById("noStore")){
+      const d = document.createElement("div");
+      d.id = "noStore"; d.className = "warn";
+      d.textContent = "この開き方では自動保存できません。閉じる前に「引き継ぎコードをコピー」して控えてください。";
+      document.querySelector(".wrap").prepend(d);
+    }
+  }
+}
+
+// ===== helpers =====
+const pad = n => String(n).padStart(2,"0");
+// 「1,234」「１２３４」「1,234円」なども数字として読む
+function num(v){
+  const t = String(v ?? "").replace(/[０-９．，]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+                            .replace(/[,\s円hH時間]/g, "");
+  if(t === "") return "";
+  const n = Number(t);
+  return isNaN(n) ? "" : n;
+}
+const comma = v => (v === "" || v == null) ? "" : Number(v).toLocaleString("ja-JP", {maximumFractionDigits: 3});
+const key = (y,m) => { const d = new Date(y, m-1, 1); return d.getFullYear()+"-"+pad(d.getMonth()+1); };
+const parse = k => k.split("-").map(Number);
+const addM = (k,n) => { const [y,m] = parse(k); return key(y, m+n); };
+const sy = n => (Math.round(n) >= 0 ? "+" : "−") + Math.abs(Math.round(n)).toLocaleString("ja-JP") + "円";   // 符号付きの円
+const yen = n => Math.round(n).toLocaleString("ja-JP") + "円";
+const man = n => (n>=0?"+":"−") + (Math.abs(n)/10000).toFixed(1) + "万円";
+const h1 = n => (Math.floor(n*10)/10).toFixed(1);
+const S = () => state.settings;
+
+function fixedNow(){ const st = S(); return ["kihon","shokuno","seikin","tsushin"].reduce((a,k)=>a+(Number(st[k])||0),0); }
+// 昇給前の固定給（未入力なら今の固定給と同じ扱い）
+function fixedPrev(){
+  const st = S(), ks = ["pKihon","pShokuno","pTsushin","pSeikin"];
+  if(ks.every(k => st[k] === "" || st[k] == null)) return fixedNow();
+  return ks.reduce((a,k)=>a+(Number(st[k])||0),0);
+}
+function fixedAt(payKey){
+  const st = S();
+  const base = fixedNow();
+  // 昇給は毎年8月支給から。次の昇給月以降は、過ぎた8月の回数 × 昇給額 を足す
+  const amt = Number(st.raiseAmt) || 0;
+  if(!st.raiseFrom) return base;
+  const [ry] = parse(st.raiseFrom), [py, pm] = parse(payKey);
+  const n = (py - ry) + (pm >= 8 ? 1 : 0);   // 次の昇給月から数えて、何回目の8月か（過去ならマイナス）
+  if(n >= 1) return base + n * amt;          // これからの昇給：毎年の昇給額を足す
+  if(n === 0) return base;                   // 今の固定給の期間（直近の昇給〜次の昇給の前月）
+  return fixedPrev();                        // それより前：昇給前の固定給
+}
+// 残業単価は「働いた月」の固定給で計算（例：6月勤務→8月支給は昇給前の単価、8月勤務→10月支給から新しい単価）
+// 単価は端数を丸めず、残業代の合計で丸める
+const rateAt = workKey => fixedAt(workKey) / Number(S().hours);
+function entry(k){ const e = state.months[k]; return (e && e.ot !== "" && e.ot != null) ? e : null; }
+function commuteFor(k){ const e = state.months[k]; return e ? Number(e.commute)||0 : 0; }
+function payFor(k){
+  const e = entry(k); if(!e) return 0;
+  const r = rateAt(k), ot = Number(e.ot)||0, hol = Number(e.hol)||0, night = Number(e.night)||0;
+  // 深夜（22〜5時）は時間外・休日の割増に +25% を上乗せ
+  return Math.round(r*(Math.min(ot,60)*1.25 + Math.max(ot-60,0)*1.5 + hol*1.35 + night*0.25));
+}
+function gradeOf(x){ let g = 1; for(let i=0;i<LOW.length;i++) if(x >= LOW[i]) g = i+1; return g; }
+const lowerOf = g => g<=50 ? LOW[g-1] : Infinity;   // 等級gの下限
+// 今の標準報酬月額：明細の厚生年金保険料 ÷ 厚生年金の料率（全国共通 9.15%）
+function currentStd(){
+  const pa = Number(S().pensionAmt);
+  return pa ? Math.round(pa / (Number(S().nenkin)/100) / 1000) * 1000 : (Number(S().currentStd) || 0);
+}
+// 本人負担の料率（%）：明細の金額 ÷ 今の標準報酬月額。金額が空なら初期値を使う
+function rates(){
+  const st = S(), std = currentStd();
+  const from = (amt, def) => (std && amt !== "" && amt != null) ? Number(amt) / std * 100 : Number(def) || 0;
+  return { kenpo: from(st.kenpoAmt, st.kenpo), kodomo: from(st.kodomoAmt, st.kodomo),
+           kaigo: from(st.kaigoAmt, st.kaigo), nenkin: Number(st.nenkin) };
+}
+function prem(g){
+  g = Math.min(Math.max(g,1),50);
+  const r = rates(), std = STD[g-1], nstd = Math.min(Math.max(std,88000),650000);
+  return Math.round(std*(r.kenpo + r.kaigo + r.kodomo)/100 + nstd*r.nenkin/100);
+}
+function kyoteiYear(k){ const [y,m] = parse(k); return m >= S().kyoteiStart ? y : y-1; }
+function raiseIn(y){ return true; }   // 自社は毎年8月支給分から昇給がある前提（昇給額が未定でも6〜8月勤務は「注意」）
+function kind(k){
+  const [y,m] = parse(k);
+  if(m>=2 && m<=4) return "ctl";
+  if(m>=6 && m<=8 && raiseIn(y)) return "care";
+  return "earn";
+}
+
+// ===== 36協定 =====
+function kyoteiStats(ky){
+  let total = 0, over45 = 0, maxMonth = 0;
+  for(let i=0;i<12;i++){
+    const k = key(ky, S().kyoteiStart + i), e = entry(k);
+    if(!e) continue;
+    const ot = Number(e.ot)||0, hol = Number(e.hol)||0;
+    total += ot; if(ot > 45) over45++; maxMonth = Math.max(maxMonth, ot+hol);
+  }
+  return {total, over45, maxMonth};
+}
+function usedBefore(k){ // 同じ協定年度で、kより前の時間外合計
+  const ky = kyoteiYear(k); let t = 0;
+  for(let i=0;i<12;i++){ const kk = key(ky, S().kyoteiStart+i); if(kk>=k) break; const e = entry(kk); if(e) t += Number(e.ot)||0; }
+  return t;
+}
+function monthChecks(k){
+  const e = entry(k); if(!e) return [];
+  const ot = Number(e.ot)||0, hol = Number(e.hol)||0, sum = ot+hol, out = [];
+  if(sum >= 100) out.push(["ng","✕ 時間外＋休日が100h以上（違反）"]);
+  else if(sum >= 80) out.push(["ng","⚠ 時間外＋休日が80h超（100h未満の上限に注意）"]);
+  // 2〜6ヶ月平均
+  let worst = 0, acc = sum;
+  for(let n=2;n<=6;n++){ const ee = entry(addM(k,-(n-1))); if(!ee) break; acc += (Number(ee.ot)||0)+(Number(ee.hol)||0); worst = Math.max(worst, acc/n); }
+  if(worst > 80) out.push(["ng","✕ 2〜6ヶ月平均 "+h1(worst)+"h（80h超・違反）"]);
+  else if(worst > 70) out.push(["ng","⚠ 2〜6ヶ月平均 "+h1(worst)+"h（80hに近い）"]);
+  if(ot > 45){
+    const st = kyoteiStats(kyoteiYear(k));
+    out.push([st.over45>6?"ng":"yel", (st.over45>6?"✕ ":"⚠ ")+"特別条項（45h超）：年度で"+st.over45+"回目／上限6回"]);
+  }
+  const cum = usedBefore(k) + ot;
+  if(cum > 720) out.push(["ng","✕ 年度累計 "+h1(cum)+"h（720h超・違反）"]);
+  else if(cum > 600) out.push(["ng","⚠ 年度累計 "+h1(cum)+"h（720hに近い）"]);
+  else if(cum > 360 && usedBefore(k) <= 360) out.push(["yel","⚠ 年度累計が360h超（特別条項）"]);
+  return out;
+}
+
+// ===== 等級の分析 =====
+// months: 勤務月のキー3つ, premMonths: 保険料が何ヶ月続くか
+// ===== 税金・雇用保険（手取りの差を正確に出すため）=====
+function koyoRate(){   // 雇用保険料率（本人）＝ 明細の雇用保険料 ÷ 総支給額
+  const st = S(), g = Number(st.grossAmt), k = Number(st.koyoAmt);
+  return (g && k) ? k / g : 0.005;
+}
+function kyuyoShotoku(y){   // 給与所得（令和7年改正後の給与所得控除）
+  if(y <= 1900000) return { v: Math.max(0, y - 650000), m: 1.0 };
+  if(y <= 3600000) return { v: y*0.7 - 80000,  m: 0.7 };
+  if(y <= 6600000) return { v: y*0.8 - 440000, m: 0.8 };
+  if(y <= 8500000) return { v: y*0.9 - 1100000, m: 0.9 };
+  return { v: y - 1950000, m: 1.0 };
+}
+function taxInfo(){
+  const st = S(), cur = key(now.getFullYear(), now.getMonth()+1);
+  // 年収の見込み：固定給＋住宅手当、直近12ヶ月の残業代・通勤手当の平均、賞与
+  let n = 0, sum = 0;
+  for(let i=1;i<=12;i++){ const k = addM(cur,-i); if(entry(k)){ sum += payFor(k) + commuteFor(k); n++; } }
+  const bonus = Number(st.bonus) || 0;
+  const gross = 12*(fixedNow() + (Number(st.allowance)||0) + (n ? sum/n : 0)) + bonus;
+  const r = rates(), gc = curGrade(), kr = koyoRate();
+  const social = (gc ? prem(gc)*12 : gross*0.145) + bonus*(r.kenpo + r.kodomo + r.kaigo + r.nenkin)/100 + gross*kr;
+  const ks = kyuyoShotoku(gross);
+  const kiso = ks.v <= 1320000 ? 950000 : ks.v <= 3360000 ? 880000 : ks.v <= 4890000 ? 680000 : ks.v <= 6550000 ? 630000 : 580000;
+  const taxable = Math.max(0, ks.v - social - kiso);
+  let t = taxable <= 1950000 ? 0.05 : taxable <= 3300000 ? 0.10 : taxable <= 6950000 ? 0.20 : taxable <= 9000000 ? 0.23 : taxable <= 18000000 ? 0.33 : 0.40;
+  if(st.taxRate !== "" && st.taxRate != null) t = Number(st.taxRate)/100;
+  return { gross, taxable, kyuyoM: ks.m, t: t*1.021, tBase: t, res: 0.10, koyo: kr, bonus };
+}
+// 残業代が dPay 増え、社会保険料が dPrem 増えたときの、実際の手取りの差
+function netGain(dPay, dPrem){
+  const ti = taxInfo();
+  const koyo = dPay * ti.koyo;                              // 雇用保険料（残業代にもかかる）
+  const base = dPay * ti.kyuyoM - dPrem - koyo;             // 課税所得の増え方（社会保険料・雇用保険料は控除で差し引かれる）
+  const tax = base * ti.t, res = base * ti.res;             // 所得税（復興税込み）・翌年の住民税（マイナスなら安くなる）
+  return { net: dPay - dPrem - koyo - tax - res, koyo, tax, res };
+}
+
+function analyze(workKeys, baseGrade, premMonths, triggerGap){
+  const pays = workKeys.map(k=>addM(k,2));
+  const F = pays.reduce((s,p)=>s+fixedAt(p)+Number(S().allowance),0)/3;
+  const A = workKeys.reduce((s,k)=>s+payFor(k)+commuteFor(k),0);   // 残業代＋その月の通勤手当
+  const rest = workKeys.filter(k=>!entry(k));
+  const nRest = rest.length;
+  const avgNow = F + A/3;              // 残りの月が残業ゼロの場合の平均
+  const gNow = gradeOf(avgNow);
+  const res = {F, A, rest, nRest, avgNow, gNow};
+  if(nRest === 0) return res;
+  const rate = rest.reduce((s,k)=>s+rateAt(k),0)/nRest;
+  const perH = rate*1.25;
+  // 年360hの残りも考慮して、1ヶ月45hまで
+  const cap = rest.reduce((s,k)=>s+Math.max(0,Math.min(45, 360-usedBefore(k))),0);
+  // 境目：定時決定は「今の等級の上限」、随時改定は「基準+2等級」
+  let g1;  // ①で収める等級
+  if(triggerGap){ g1 = Math.max(gNow, baseGrade + triggerGap - 1); } else { g1 = gNow; }
+  const toHours = top => Math.max(0, ((top - F)*3 - A - 1) / perH);
+  const H1 = Math.min(toHours(lowerOf(g1+1)), cap);
+  const H2raw = toHours(lowerOf(g1+2));
+  const H2 = Math.min(H2raw, cap);
+  const crosses = toHours(lowerOf(g1+1)) < cap;  // 45h以内で境目を超えられるか
+  const premUp = (prem(g1+1) - prem(triggerGap && g1 < baseGrade+triggerGap ? baseGrade : g1)) * premMonths;
+  const extra = (H2 - H1) * perH;
+  const nt = netGain(extra, premUp);   // 雇用保険・所得税・住民税まで引いた実際の手取りの差
+  Object.assign(res, {rate, perH, cap, g1, H1, H2, H2raw, crosses, premUp, extra,
+    gainSocial: extra - premUp, gain: nt.net, koyoUp: nt.koyo, taxUp: nt.tax, resUp: nt.res});
+  return res;
+}
+
+function teiji(y){
+  const ks = [key(y,2),key(y,3),key(y,4)];
+  const F0 = ks.map(k=>addM(k,2)).reduce((s,p)=>s+fixedAt(p)+Number(S().allowance),0)/3;
+  const g0 = gradeOf(F0);
+  const a = analyze(ks, g0, 12, 0);
+  a.g0 = g0; a.keys = ks;
+  return a;
+}
+function zuiji(y){
+  if(!raiseIn(y)) return null;
+  const t = teiji(y);
+  // 定時決定の見込み等級：入力済みならその結果、未入力の月があれば「おすすめどおりに残業した場合」の等級
+  const base = t.nRest===0 || !t.crosses ? t.gNow : (levelFor("ctl", y, t) === 2 ? t.g1 + 1 : t.g1);
+  const ks = [key(y,6),key(y,7),key(y,8)];
+  const a = analyze(ks, base, 10, 2);
+  a.base = base; a.keys = ks;
+  return a;
+}
+
+// ===== 描画 =====
+function render(){
+  document.getElementById("yearLabel").textContent = viewYear + "年（勤務月）";
+  renderPlan(); renderKyotei(); renderGrades(); renderMonths();
+  if(typeof updateCalcs === "function") updateCalcs();   // 設定欄の自動計算（年収の見込みなど）も更新
+}
+
+function renderKyotei(){
+  const cur = key(now.getFullYear(), now.getMonth()+1);
+  const kc = kyoteiYear(cur);   // 今の協定年度が表示中の年にかかっていれば、それを優先
+  const ky = (kc === viewYear || kc === viewYear - 1) ? kc : viewYear;
+  const st = kyoteiStats(ky);
+  const pct = Math.min(100, st.total/360*100);
+  let html = `<h2>36協定　${ky}年度（${S().kyoteiStart}月〜翌${(S().kyoteiStart+10)%12+1}月）</h2>
+    <div class="muted">自社の36協定の集計期間は 5月〜翌4月</div>
+    <div>年間の時間外：<b>${h1(st.total)}h</b> ／ 360h　<span class="muted">残り ${h1(Math.max(0,360-st.total))}h</span></div>
+    <div class="bar ${st.total>360?'over':''}"><i style="width:${pct}%"></i></div>
+    ${remainLine(ky, st)}
+    <div class="muted">月45h・年360h以内ならOK。危ないときだけ下に警告が出ます。</div>`;
+  const warns = [];
+  if(st.over45>0) warns.push([st.over45>6?"":"y", `特別条項：45h超えの月が${st.over45}回（年6回まで・あと${Math.max(0,6-st.over45)}回）`]);
+  if(st.total>720) warns.push(["","年間720hを超えています（違反）"]);
+  else if(st.total>600) warns.push(["","年間600h超：720hの上限に近づいています"]);
+  else if(st.total>360) warns.push(["y","年間360hを超えました（特別条項の範囲）"]);
+  if(st.maxMonth>=100) warns.push(["","時間外＋休日が100h以上の月があります（違反）"]);
+  else if(st.maxMonth>=80) warns.push(["","時間外＋休日が80hを超えた月があります"]);
+  for(const [c,t] of warns) html += `<div class="warn ${c}">${t}</div>`;
+  document.getElementById("kyotei").innerHTML = html;
+}
+
+function pace(k){ // 年度の残りを、まだ入力していない月数で割った値
+  const cur = key(now.getFullYear(), now.getMonth()+1);
+  if(k < cur) return null;
+  const ky = kyoteiYear(k), st = kyoteiStats(ky);
+  let n = 0;
+  for(let i=0;i<12;i++){ const kk = key(ky, S().kyoteiStart+i); if(kk >= cur && !entry(kk)) n++; }
+  return n ? Math.max(0, 360 - st.total)/n : null;
+}
+function remainLine(ky, st){
+  const cur = key(now.getFullYear(), now.getMonth()+1);
+  let n = 0;
+  for(let i=0;i<12;i++){ const k = key(ky, S().kyoteiStart+i); if(k >= cur && !entry(k)) n++; }
+  if(n === 0) return "";
+  const left = Math.max(0, 360 - st.total);
+  const v = left / n;
+  return v >= 45
+    ? `<div class="big">残り${n}ヶ月は <span class="hl">45h/月</span> まで<span class="muted">（月の上限）</span></div>`
+    : `<div class="big">残り${n}ヶ月で割ると <span class="hl">${h1(v)}h/月</span> まで</div>`;
+}
+
+function curGrade(){
+  const cs = currentStd(); if(!cs) return 0;
+  return STD.indexOf(cs) >= 0 ? STD.indexOf(cs)+1 : gradeOf(cs);
+}
+function vsNow(g){   // 今の等級との保険料差（月）
+  const gc = curGrade();
+  if(!gc) return "";
+  const d = prem(g) - prem(gc);
+  if(d === 0) return `今（${gc}等級）と同じ保険料`;
+  return d > 0 ? `今（${gc}等級）より保険料が <b class="ng">月 ${yen(d)} 高くなる</b>`
+               : `今（${gc}等級）より保険料が <b class="ok">月 ${yen(-d)} 安くなる</b>`;
+}
+// 終わった期間の損得：「境目を超えた分の残業」が手取りで得だったか損だったか
+function pastResult(a, o, g0){
+  const perH = a.keys.reduce((t,k)=>t+rateAt(k),0) / a.keys.length * Number(S().ot1 || 1.25);
+  const gEff = o.effGrade(a.gNow);
+  const room = lowerOf(a.gNow + 1) - a.avgNow;                   // 次の等級まで、平均であと何円
+  const roomH = room === Infinity ? null : room * 3 / perH;
+  const roomLine = roomH !== null ? `<li>あと合計 <b>${h1(roomH)}h</b>（1ヶ月あたり ${h1(roomH/3)}h）までは、同じ保険料のまま残業できた</li>` : "";
+  if(gEff === o.effGrade(g0)){
+    return `<li class="ok">残業しても保険料は上がっていない → <b>損なし</b></li>${roomLine}`;
+  }
+  // 1つ下の結果（境目の手前で止めていた場合）と比べる
+  const below = a.gNow - 1, effBelow = o.effGrade(below);
+  const overH = Math.max(0, (a.avgNow - lowerOf(a.gNow)) * 3 / perH);   // 境目を超えた残業（3ヶ月合計）
+  const pay = overH * perH;
+  const premUp = (prem(gEff) - prem(effBelow)) * o.premMonths;
+  const nt = netGain(pay, premUp);
+  const good = nt.net >= 0;
+  return `<li>境目を超えた残業：合計 <b>${h1(overH)}h</b>（1ヶ月あたり ${h1(overH/3)}h）。これで ${effBelow}等級 → <b>${gEff}等級</b></li>
+    <li>その分の残業代 ${sy(pay)}／社会保険料 ${sy(-premUp)}（${o.premLabel}）／雇用保険・税金 ${sy(-(nt.koyo+nt.tax+nt.res))}</li>
+    <li>→ 実際の手取り <b class="${good?'ok':'ng'}">${sy(nt.net)}（${good?"得":"損"}）</b>${good?"":`　境目の手前（合計 ${h1(overH)}h 少なく）で止めていれば、この額が手元に多く残った`}</li>
+    ${roomLine}`;
+}
+
+// 等級の欄（2〜4月・6〜8月の共通）
+// ===== ①②の選択 =====
+// state.choices["ctl-2027"] = "auto" | "1" | "2"
+let PLAN_LEVEL = {};   // 自動のときにプランが決めた①②
+const choiceKey = (type, y) => type + "-" + y;
+function choiceOf(type, y){ return (state.choices && state.choices[choiceKey(type,y)]) || "auto"; }
+// 自動で②を選んでよいか（設定の条件）
+function ok2(a){
+  const st = S(), minG = Number(st.autoMinGain) || 0, maxH = Number(st.autoMaxHours) || 45;
+  return a.crosses && a.nRest > 0 && a.gain > 0 && a.gain >= minG && a.H2 / a.nRest <= maxH + 1e-9;
+}
+function autoReason(a){
+  const st = S(), minG = Number(st.autoMinGain) || 0, maxH = Number(st.autoMaxHours) || 45;
+  const why = [];
+  if(a.gain < minG || a.gain <= 0) why.push(`②の実際の手取りの差が ${sy(a.gain)}（基準 ${sy(minG)} 以上）`);
+  if(a.H2 / a.nRest > maxH + 1e-9) why.push(`②は毎月 ${h1(a.H2/a.nRest)}h（基準 ${h1(maxH)}h 以下）`);
+  return why;
+}
+function levelFor(type, y, a){
+  const c = choiceOf(type, y);
+  if(c === "1") return 1;
+  if(c === "2") return 2;
+  const p = PLAN_LEVEL[choiceKey(type,y)];
+  if(p) return p;
+  return ok2(a) ? 2 : 1;
+}
+function setChoice(type, y, c){
+  state.choices = state.choices || {};
+  if(c === "auto") delete state.choices[choiceKey(type,y)]; else state.choices[choiceKey(type,y)] = c;
+  save(); render();
+}
+
+// ===== これからの残業プラン =====
+// 今月から12ヶ月分の目標時間。36協定（月45h・年360h）の枠を、
+// 残業代がまるまる手取りになる時間（稼ぎ月＋控える月の①まで）に先に配り、
+// 余ったら控える月を②（1段階上げて稼ぐ）へ。①と②の間（損する時間帯）には入れない。
+function buildPlan(){
+  const cur = key(now.getFullYear(), now.getMonth()+1);
+  const horizon = []; for(let i=0;i<12;i++) horizon.push(addM(cur,i));
+  const out = {};   // k -> {target, kind, note}
+  const years = [...new Set(horizon.map(kyoteiYear))];
+  for(const ky of years){
+    const ks = []; for(let i=0;i<12;i++) ks.push(key(ky, S().kyoteiStart+i));
+    const open = ks.filter(k => k >= cur && !entry(k));
+    let budget = Math.max(0, 360 - kyoteiStats(ky).total);
+    // 等級の期間（控える・注意）ごとにまとめる
+    const wins = [];
+    const ys = [...new Set(ks.map(k => parse(k)[0]))];
+    for(const y of ys){
+      for(const [type, a] of [["ctl", teiji(y)], ["care", zuiji(y)]]){
+        if(!a) continue;
+        const mine = open.filter(k => a.keys.includes(k));
+        if(!mine.length || !a.crosses || a.nRest !== mine.length) continue;
+        const c = choiceOf(type, y);
+        wins.push({type, y, a, mine, c, total: c === "2" ? a.H2 : a.H1, level: c === "2" ? 2 : 1});
+      }
+    }
+    const inWin = new Set(wins.flatMap(w => w.mine));
+    const earn = open.filter(k => !inWin.has(k));
+    // ① 満額の時間：控える月は①まで、稼ぎ月は45hまで
+    const full = wins.reduce((t,w)=>t+w.total,0) + earn.length*45;
+    if(budget < full){
+      // 枠が足りない：控える月の①を優先（少ないので）、残りを稼ぎ月に均等
+      let left = budget;
+      for(const w of wins){ w.total = Math.min(w.total, left); left -= w.total; }
+      earn.forEach(k => out[k] = {target: earn.length ? left/earn.length : 0, kind:"earn"});
+    } else {
+      earn.forEach(k => out[k] = {target: 45, kind:"earn"});
+      let left = budget - full;
+      // ② へ上げられるなら上げる（手取りがプラスで、上げきれる場合だけ）
+      for(const w of wins.sort((x,y)=>y.a.gain/(y.a.H2-y.a.H1) - x.a.gain/(x.a.H2-x.a.H1))){
+        const extra = w.a.H2 - w.a.H1;
+        if(w.c === "auto" && ok2(w.a) && extra <= left){ w.total = w.a.H2; w.level = 2; left -= extra; }
+      }
+    }
+    for(const w of wins){
+      if(w.c === "auto") PLAN_LEVEL[choiceKey(w.type, w.y)] = w.level;
+      const per = w.total / w.mine.length, a = w.a, n = a.nRest;
+      const p1 = h1(a.H1/n), p2 = h1(a.H2/n);
+      let note;
+      if(w.level === 2) note = `②1段階上げて稼ぐ（${p1}h〜${p2}hの間は損）`;
+      else if(ok2(a)) note = `①保険料を上げない（超えるなら${p2}hまで。${p1}h〜${p2}hは損）`;
+      else note = `①保険料を上げない（これを超えると損）`;
+      if(w.c !== "auto") note = "【自分で選択】" + note;
+      w.mine.forEach(k => out[k] = {target: per, kind: w.type, note});
+    }
+    for(const k of earn) if(out[k]) out[k].note = "等級に影響なし。年360hの枠の範囲で";
+  }
+  return {horizon, out};
+}
+function renderPlan(){
+  PLAN_LEVEL = {};
+  buildPlan();                        // 1回目：2〜4月の①②を決める
+  const {horizon, out} = buildPlan(); // 2回目：それを前提に6〜8月を計算
+  const label = {ctl:'<span class="chip ctl">控える</span>', care:'<span class="chip care">注意</span>', earn:'<span class="chip earn">稼ぎ月</span>'};
+  let rows = "";
+  for(const k of horizon){
+    const [y,m] = parse(k), e = entry(k), p = out[k];
+    const kd = kind(k);
+    const val = e ? `実績 <b>${h1(Number(e.ot)||0)}h</b>` : (p ? `<span class="red">${h1(p.target)}h</span>` : "—");
+    const note = e ? "入力済み" : (p ? p.note : "");
+    rows += `<tr><td><b>${y!==now.getFullYear()?y+"年":""}${m}月</b></td><td>${label[(p&&p.kind)||kd]}</td><td class="n">${val}</td><td class="muted">${note}</td></tr>`;
+  }
+  document.getElementById("plan").innerHTML = `<h2>これからの残業プラン（手取り最大・損しない）</h2>
+    <div class="muted">今月から12ヶ月の目標です。36協定（月45h・年360h）の枠を、手取りが一番増える順に割り振っています。実績を入れるたびに自動で組み直します。</div>
+    <table class="mt"><tr><th>勤務月</th><th></th><th style="text-align:right">目標</th><th>理由</th></tr>${rows}</table>
+    <div class="muted">目標は「この時間まで」の上限です。目標より少なくても損はありません。ただし控える・注意の月で②を目標にしているときは、①〜②の間で止まると損になります。</div>`;
+}
+
+function windowCard(a, o){
+  const cur = key(now.getFullYear(), now.getMonth()+1);
+  const done = a.nRest === 0;
+  const g0 = gradeOf(a.F);                     // 残業ゼロの場合の等級
+  const rec2 = a.crosses && levelFor(o.type, o.y, a) === 2;
+  const manual = choiceOf(o.type, o.y) !== "auto";
+  const tagTxt = manual ? "選択中" : "おすすめ";
+  const recTotal = a.nRest ? (!a.crosses ? Math.min(a.cap, 45*a.nRest) : (rec2 ? a.H2 : a.H1)) : 0;
+  const recPer = a.nRest ? recTotal / a.nRest : 0;
+  const recG = !a.crosses ? a.gNow : (rec2 ? a.g1 + 1 : a.g1);
+  const pastNoData = a.keys.every(k => k < cur) && a.nRest === a.keys.length;
+
+  let html = `<div class="card"><h2><span class="chip ${o.chip}">${o.chipText}</span> ${o.title}</h2>
+    <div class="muted">${o.desc}</div>`;
+  if(pastNoData){
+    return html + `<div style="margin-top:8px">過去の期間です。3ヶ月の残業実績を入れると結果が出ます。</div></div>`;
+  }
+  if(done){   // 終わった期間は結果だけ
+    const acts = a.keys.map(k => `${parse(k)[1]}月 ${h1(Number(entry(k).ot)||0)}h`).join("／");
+    const up = a.gNow - g0;
+    return html + `<div class="big">結果：<b>${a.gNow}等級</b>${o.resultNote(a.gNow)}</div>
+      <ul class="info"><li>実績：${acts}</li>
+      ${pastResult(a, o, g0)}</ul></div>`;
+  }
+  html += `<div class="big">${manual?"選択中":"おすすめ"}：${a.nRest<3?`残り${a.nRest}ヶ月は`:""}毎月 <span class="hl">${h1(recPer)}h</span> まで</div>`;
+  if(a.crosses){
+    const c = choiceOf(o.type, o.y);
+    const btn = (v, t) => `<button class="seg${c===v?' on':''}" data-type="${o.type}" data-y="${o.y}" data-c="${v}">${t}</button>`;
+    html += `<div class="segs">${btn("auto","自動（おすすめ）")}${btn("1","①にする")}${btn("2","②にする")}</div>`;
+  }
+  if(pastNoData) html += `<div class="muted">※ 過去の期間です。実績を入れると結果に変わります。</div>`;
+
+  // 月別の表
+  html += `<table class="mt"><tr><th>勤務月</th><th>支給月</th><th style="text-align:right">残業</th>${done?"":`<th style="text-align:right">①上げない</th><th style="text-align:right">②稼ぐ</th>`}</tr>`;
+  for(const k of a.keys){
+    const [ky, km] = parse(k), [py, pm] = parse(addM(k,2)), e = entry(k);
+    const right = e
+      ? `<td class="n">実績 <b>${h1(Number(e.ot)||0)}h</b></td>${done?"":`<td class="n muted" colspan="2">入力済み</td>`}`
+      : `<td class="n">目標 <span class="red">${h1(recPer)}h</span></td><td class="n">${a.crosses?h1(a.H1/a.nRest)+"h":"—"}</td><td class="n">${a.crosses?h1(a.H2/a.nRest)+"h":"—"}</td>`;
+    html += `<tr><td><b>${km}月</b></td><td class="muted">${py!==ky?py+"年":""}${pm}月</td>${right}</tr>`;
+  }
+  html += `</table>`;
+
+  // くわしい情報
+  const gc = curGrade();
+  const finalG = done ? a.gNow : recG;
+  const zeroDiff = (prem(o.effGrade(finalG)) - prem(o.effGrade(g0))) * o.premMonths;
+  html += `<ul class="info">
+    ${gc ? `<li>今：<b>${gc}等級</b>（${yen(STD[gc-1])}）→ ${done?"結果":(manual?"選択どおりなら":"おすすめどおりなら")} <b>${finalG}等級</b>${o.resultNote(finalG)}。${o.when}：${vsNow(o.effGrade(finalG))}</li>` : `<li>${done?"結果":(manual?"選択どおりなら":"おすすめどおりなら")} <b>${finalG}等級</b>${o.resultNote(finalG)}</li>`}
+    ${o.extraInfo ? `<li>${o.extraInfo}</li>` : ""}
+    <li>残業ゼロなら <b>${g0}等級</b>（標準報酬 ${yen(STD[g0-1])}）${done && finalG>g0 ? `→ 残業で +${finalG-g0}等級、保険料 <b class="ng">${man(zeroDiff)}</b>（${o.premLabel}）` : ""}</li>
+    ${!done && a.nRest < 3 ? `<li>入力済みの実績だけだと今のところ <b>${a.gNow}等級</b></li>` : ""}
+  </ul>`;
+
+  if(!done && a.crosses){
+    const cut = a.H2 < a.H2raw - 0.05;
+    html += `<div class="opt">
+      <div class="pick ${rec2?'':'rec'}" data-type="${o.type}" data-y="${o.y}" data-c="1" title="クリックで①を選択"><div class="row2"><span class="t">① ${o.opt1}${rec2?'':`<span class="tag">${tagTxt}</span>`}</span><span>毎月 <span class="v">${h1(a.H1/a.nRest)}h</span> まで</span></div>
+        <div class="muted">残り${a.nRest}ヶ月の合計 ${h1(a.H1)}h まで ／ ${a.g1}等級${o.resultNote(a.g1)}・保険料は増えない</div></div>
+      <div class="pick ${rec2?'rec':''}" data-type="${o.type}" data-y="${o.y}" data-c="2" title="クリックで②を選択"><div class="row2"><span class="t">② 1段階だけ上げて稼ぐ${rec2?`<span class="tag">${tagTxt}</span>`:''}</span><span>毎月 <span class="v">${h1(a.H2/a.nRest)}h</span> まで</span></div>
+        <div class="muted">残り${a.nRest}ヶ月の合計 ${h1(a.H2)}h まで ／ ${a.g1+1}等級${o.resultNote(a.g1+1)}${cut?'　※月45hで頭打ち':''}<br>
+        ①と比べて：残業代 ${sy(a.extra)}／社会保険料 ${sy(-a.premUp)}（${o.premLabel}）／雇用保険 ${sy(-a.koyoUp)}／所得税 ${sy(-a.taxUp)}／住民税 ${sy(-a.resUp)}<br>
+        → 実際の手取り <b class="${a.gain>0?'ok':'ng'}">${sy(a.gain)}</b>（税金・雇用保険まで引いた額）</div></div>
+    </div>
+    <div class="muted" style="margin-top:6px">毎月 ${h1(a.H1/a.nRest)}h〜${h1(a.H2/a.nRest)}h の間で止めるのが一番損（保険料だけ上がる）。「自動」のときは、手取りと36協定の年360hの枠から①②を決め、入力に合わせて切り替わります。</div>
+    <div class="muted" style="margin-top:4px">自動の基準：②の実際の手取りの差（税金・雇用保険まで引いた額）が <b>${sy(Number(S().autoMinGain)||0)}</b> 以上、かつ②の残業が <b>毎月${h1(Number(S().autoMaxHours)||45)}h</b> 以下、かつ年360hの枠に収まるとき②（設定で変更できます）。
+    ${!manual && !rec2 ? (()=>{ const w = autoReason(a); return w.length ? `<br>今回①になった理由：${w.join("、")}` : "<br>今回①になった理由：36協定の年360hの枠が足りない（②にするなら稼ぎ月を減らす必要がある）"; })() : ""}</div>`;
+  } else if(!done){
+    html += `<div class="muted" style="margin-top:6px">月45h（36協定）まで残業しても等級は変わりません。</div>`;
+  }
+  return html + `</div>`;
+}
+
+function renderGrades(){
+  const y = viewYear;
+  const t = teiji(y), z = zuiji(y);
+  let html = windowCard(t, {
+    type:"ctl", y, chip:"ctl", chipText:"控える", title:`${y}年2〜4月勤務の残業`,
+    desc:`この3ヶ月の給与（4〜6月支給）で、${y}年10月支給から1年間の保険料が決まります。`,
+    opt1:"保険料を上げない", when:`${y}年10月支給から`, premLabel:"10月支給〜翌9月支給の12ヶ月分", premMonths:12,
+    resultNote: g => "", effGrade: g => g,
+  });
+  if(z){
+    html += windowCard(z, {
+      type:"care", y, chip:"care", chipText:"注意", title:`${y}年6〜8月勤務の残業`,
+      desc:`昇給後のこの3ヶ月の給与（8〜10月支給）が、定時決定の見込み（${z.base}等級）より2等級以上高いと、${y}年12月支給から保険料が上がります（随時改定）。`,
+      opt1: z.g1 >= z.base + 2 ? "これ以上上げない" : "随時改定を起こさない",
+      when:`${y}年12月支給から`, premLabel:"12月支給〜翌9月支給の10ヶ月分", premMonths:10,
+      extraInfo:`定時決定（2〜4月勤務）の${t.nRest===0?"結果":"見込み"}：<b>${z.base}等級</b>${t.nRest===0?"":"（2〜4月の①②の選択どおりの場合）"}。ここから2等級以上（${z.base+2}等級以上）で随時改定`,
+      resultNote: g => g - z.base >= 2 ? "（随時改定あり）" : `相当（随時改定なし → ${z.base}等級のまま）`,
+      effGrade: g => g - z.base >= 2 ? g : z.base,
+    });
+  }
+  document.getElementById("grades").innerHTML = html;
+  document.querySelectorAll("#grades .pick").forEach(d => d.onclick = () => setChoice(d.dataset.type, Number(d.dataset.y), d.dataset.c));
+  document.querySelectorAll("#grades button.seg").forEach(b => b.onclick = () => setChoice(b.dataset.type, Number(b.dataset.y), b.dataset.c));
+}
+
+function renderMonths(){
+  const y = viewYear;
+  const t = teiji(y), z = zuiji(y);
+  const box = document.getElementById("months");
+  box.innerHTML = "";
+  for(let m=1;m<=12;m++){
+    const k = key(y,m), pk = addM(k,2), kd = kind(k), e = state.months[k] || {};
+    const [py,pm] = parse(pk);
+    let info = "";
+    const a = kd==="ctl" ? t : (kd==="care" ? z : null);
+    const cap = Math.max(0, Math.min(45, 360 - usedBefore(k)));
+    if(entry(k)){
+      const checks = monthChecks(k);
+      const ot = Number(e.ot)||0;
+      info = `<div>残業代 約${yen(payFor(k))}${commuteFor(k)?`<span class="muted">＋通勤 ${yen(commuteFor(k))}</span>`:""}</div>`;
+      info += checks.length ? checks.map(([c,s])=>`<div class="status ${c}">${s}</div>`).join("")
+                            : `<div class="status ok">○ 36協定OK</div>`;
+    } else if(a && a.nRest>0){
+      if(!a.crosses){
+        info = `<div class="lim">目標 ${h1(Math.min(45,cap))}hまで</div><div class="muted">等級に影響なし</div>`;
+      } else {
+        const rec2 = levelFor(kd, y, a) === 2;
+        const p1 = h1(a.H1/a.nRest), p2 = h1(a.H2/a.nRest);
+        info = `<div class="lim">${rec2?`目標 ${p2}h（②）`:`上限 ${p1}h（①）`}</div>
+          <div class="muted">${rec2?`①なら ${p1}h`:`②なら ${p2}h`}</div>`;
+      }
+    } else {
+      let pc = pace(k); if(pc !== null && pc >= cap) pc = null;   // 45h以上のペースは表示しない
+      info = `<div class="lim">上限 ${h1(cap)}h</div><div class="muted">${pc!==null?`年360hペースなら ${h1(pc)}h`:""}${kd==="earn"?(pc!==null?"・":"")+"等級に影響なし":""}</div>`;
+    }
+    const row = document.createElement("div");
+    row.className = "row " + kd;
+    row.innerHTML = `
+      <div class="m">${m}月<small>${py!==y?py+"年":""}${pm}月支給</small></div>
+      <div class="info">${info}</div>
+      <div class="inp">
+        <label>残業<span class="u"><input type="text" inputmode="decimal" data-k="${k}" data-f="ot" value="${comma(e.ot)}"><span>h</span></span></label>
+        <label>休日<span class="u"><input class="hol" type="text" inputmode="decimal" data-k="${k}" data-f="hol" value="${comma(e.hol)}"><span>h</span></span></label>
+        <label>深夜<span class="u"><input class="hol" type="text" inputmode="decimal" data-k="${k}" data-f="night" value="${comma(e.night)}"><span>h</span></span></label>
+        <label>通勤<span class="u"><input class="yen" type="text" inputmode="decimal" data-k="${k}" data-f="commute" value="${comma(e.commute)}"><span>円</span></span></label>
+      </div>`;
+    box.appendChild(row);
+  }
+  box.querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("change", ev=>{
+      const k = ev.target.dataset.k, f = ev.target.dataset.f, v = ev.target.value;
+      state.months[k] = state.months[k] || {};
+      state.months[k][f] = num(v);
+      const blank = v => v === "" || v == null;
+      if(blank(state.months[k].ot) && blank(state.months[k].hol) && blank(state.months[k].night) && blank(state.months[k].commute)) delete state.months[k];
+      save(); render();
+    });
+  });
+}
+
+// ===== 設定 =====
+const FIELDS = [
+  ["_h1","給与明細の保険料","head","毎月の入力は不要。入れ直すのは、保険料の金額が変わったときだけ（10月支給・随時改定のあと・料率が変わる3〜4月ごろ）。3つとも同じ月の明細から入れてください。雇用保険料・所得税・住民税・互助会費は入力不要です。"],
+  ["kenpoAmt","健康保険料","number","円"],
+  ["kodomoAmt","子ども・子育て支援金","number","円"],
+  ["pensionAmt","厚生年金保険料","number","円"],
+  ["kaigoAmt","介護保険料 ※40歳以上のみ","number","円"],
+  ["koyoAmt","雇用保険料","number","円"],
+  ["grossAmt","総支給額（支給額の合計）","number","円"],
+  ["_rates","→ 自動計算","rates"],
+  ["_h2","給与明細の支給額","head","毎月の入力は不要。入れ直すのは、昇給（8月支給）や手当の額が変わったときだけ。昇給額が分からなければ0のままでOK（6〜8月勤務は「注意」の扱いのまま）。直近の昇給額は、7月支給と8月支給の明細の（基本給＋職能給＋通信手当＋精勤手当）の差。過去の月を昇給前の給与で正しく計算するのに使います。昇給があったら、直近の昇給額・基本給など・次の昇給の支給月（1年先へ）を入れ直してください。"],
+  ["kihon","基本給","number","円"],
+  ["shokuno","職能給","number","円"],
+  ["tsushin","通信手当","number","円"],
+  ["seikin","精勤手当","number","円"],
+  ["_sum","＝ 固定給（残業代の計算に入る給与）","sum"],
+  ["allowance","住宅手当","number","円"],
+  ["bonus","賞与（夏＋冬の年間合計・見込み）","number","円"],
+  ["_hp","昇給前の給与","head","前回の昇給（8月支給）の前月、7月支給の明細の金額。過去の月を正しく計算するのに使います。"],
+  ["pKihon","基本給","number","円"],
+  ["pShokuno","職能給","number","円"],
+  ["pTsushin","通信手当","number","円"],
+  ["pSeikin","精勤手当","number","円"],
+  ["_psum","＝ 昇給前の固定給","psum"],
+  ["_hr","これからの昇給","head",""],
+  ["raiseAmt","毎年の昇給額（次の8月支給から・見込み）","number","円"],
+  ["raiseFrom","次の昇給の支給月","month",""],
+  ["_h4","自動で②（1段階上げて稼ぐ）にする条件","head","両方を満たし、36協定の年360hの枠にも収まるときだけ、自動で②を選びます。"],
+  ["autoMinGain","①より手取りがこれ以上増える","number","円"],
+  ["autoMaxHours","②の毎月の残業がこれ以下","number","h"],
+  ["_h5","税金","head","所得税率は年収の見込みから自動で決めます（扶養控除・iDeCo・生命保険料控除などは考えていません）。違う場合だけ入れてください。"],
+  ["taxRate","所得税率（空欄なら自動）","number","%"],
+  ["_tax","→ 自動計算","tax"],
+  ["_h3","会社のルール","head","基本そのままでOK。"],
+  ["hours","月平均所定労働時間（自社は160）","number","h"],
+  ["kyoteiStart","36協定の起算月（自社は5）","number","月"],
+];
+function ratesText(){
+  const std = currentStd(), r = rates(), f = n => n.toFixed(3) + "%";
+  if(!std) return `<span class="muted">厚生年金保険料を入れると計算します</span>`;
+  const g = STD.indexOf(std) >= 0 ? STD.indexOf(std)+1 : gradeOf(std);
+  return `今の標準報酬 ${yen(std)}（${g}等級）・雇用保険 ${(koyoRate()*100).toFixed(2)}%<br>
+    健康保険 ${f(r.kenpo)}・子ども支援金 ${f(r.kodomo)}・介護 ${f(r.kaigo)}・厚生年金 ${f(r.nenkin)}`;
+}
+function taxText(){
+  const ti = taxInfo();
+  return `年収の見込み ${yen(ti.gross)}${ti.bonus?"":"（賞与なしで計算中）"} → 課税所得 約${yen(ti.taxable)}<br>
+    所得税 ${(ti.tBase*100).toFixed(0)}%（復興税込み ${(ti.t*100).toFixed(3)}%）・住民税 10%・雇用保険 ${(ti.koyo*100).toFixed(2)}%`;
+}
+function updateCalcs(){
+  const c = document.getElementById("taxOut"); if(c) c.innerHTML = taxText();
+  const a = document.getElementById("fixedSum"); if(a) a.textContent = comma(fixedNow());
+  const pa = document.getElementById("prevSum"); if(pa) pa.textContent = comma(fixedPrev());
+  const b = document.getElementById("ratesOut"); if(b) b.innerHTML = ratesText();
+}
+function renderSettings(){
+  document.getElementById("setGrid").innerHTML = FIELDS.map(([k,l,t,u])=>
+    t==="head" ? `<div style="grid-column:1/-1;margin-top:10px;border-bottom:1px solid var(--line)"><b>${l}</b>${u?`<div class="muted">${u}</div>`:""}</div>`
+  : t==="rates" ? `<div class="muted" style="grid-column:1/-1;text-align:right" id="ratesOut">${ratesText()}</div>`
+  : t==="tax" ? `<div class="muted" style="grid-column:1/-1;text-align:right" id="taxOut">${taxText()}</div>`
+  : t==="psum" ? `<b>${l}</b><div class="u"><b id="prevSum" style="flex:1;text-align:right">${comma(fixedPrev())}</b><span>円</span></div>`
+  : t==="sum" ? `<b>${l}</b><div class="u"><b id="fixedSum" style="flex:1;text-align:right">${comma(fixedNow())}</b><span>円</span></div>`
+    : `<label for="s_${k}">${l}</label><div class="u"><input id="s_${k}" type="${t==="number"?"text":t}" ${t==="number"?'inputmode="decimal"':''} data-s="${k}" data-t="${t}" value="${t==="number"?comma(S()[k]):S()[k]}"><span>${u||""}</span></div>`).join("");
+  document.querySelectorAll("#setGrid input").forEach(inp=>inp.addEventListener("change",ev=>{
+    const t = ev.target;
+    S()[t.dataset.s] = t.dataset.t==="number" ? num(t.value) : t.value; save();
+    if(t.dataset.t==="number") t.value = comma(S()[t.dataset.s]);
+    updateCalcs(); render();
+  }));
+}
+
+// ===== 端末間の引き継ぎ（コードのコピー＆貼り付け）=====
+const toCode = obj => "ZK1:" + btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+const fromCode = code => JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^ZK1:/,"")))));
+const msg = t => { document.getElementById("codeMsg").textContent = t; };
+document.getElementById("copyCode").onclick = async ()=>{
+  const code = toCode(state), box = document.getElementById("codeBox");
+  try{ await navigator.clipboard.writeText(code); msg("コピーしました。LINEやメールで自分に送ってください。"); }
+  catch(e){ box.value = code; box.select(); msg("下の欄のコードを長押し（右クリック）でコピーしてください。"); }
+};
+document.getElementById("loadCode").onclick = ()=>{
+  const code = document.getElementById("codeBox").value;
+  if(!code.trim()){ msg("コードを貼り付けてください。"); return; }
+  try{
+    const s = fromCode(code);
+    if(!s.settings || !s.months) throw 0;
+    if(!confirm("この端末のデータを、貼り付けたデータで置き換えます。よろしいですか？")) return;
+    migrate(s.settings);
+    s.settings = Object.assign(JSON.parse(JSON.stringify(DEFAULT.settings)), s.settings);
+    state = s; save(); renderSettings(); render();
+    document.getElementById("codeBox").value = ""; msg("読み込みました。");
+  }catch(e){ msg("読み込めませんでした。コードが途中で切れていないか確認してください。"); }
+};
+
+document.getElementById("prev").onclick = ()=>{ viewYear--; render(); };
+document.getElementById("next").onclick = ()=>{ viewYear++; render(); };
+renderSettings(); render();
+</script>
+</body>
+</html>
