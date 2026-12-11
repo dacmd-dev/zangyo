@@ -138,15 +138,17 @@
       <button class="primary" id="copyCode">① 引き継ぎコードをコピー</button>
     </div>
     <textarea id="codeBox" rows="3" placeholder="② ここに引き継ぎコードを貼り付け" style="width:100%;margin-top:10px;font:inherit;font-size:12px;padding:6px;border:1px solid #c9d1d9;border-radius:6px"></textarea>
+    <div class="btns"><button id="pasteCode">貼り付け</button></div>
     <div class="btns"><button id="loadCode">② 読み込む</button><span class="muted" id="codeMsg"></span></div>
+    <div class="muted" style="margin-top:10px;text-align:right">ページの版：<span id="ver"></span></div>
   </div>
 
   <div class="card">
     <h2>注意</h2>
     <ul class="notes">
       <li>保険料・残業代は概算です（端数処理や会社の計算方法で少しずれます）。</li>
-      <li>等級が上がると保険料は増えますが、将来の厚生年金・傷病手当金も増えます。ここでは「今の手取り」だけで比べています。</li>
-      <li>所得税・住民税は残業代にほぼ一律にかかるので比較に含めていません。</li>
+      <li>等級が上がると保険料は増えますが、将来の厚生年金・傷病手当金も増えます。ここでは手取りだけで比べています。</li>
+      <li>①②の手取りの差は、残業代・社会保険料・雇用保険料・所得税・翌年の住民税まで含めて計算しています（扶養控除などは考えていません）。</li>
       <li>賞与（7月・12月）は等級に影響しません。</li>
       <li>社会保険料は翌月の給与から控除される前提です（例：11月分の保険料→12月支給で控除）。</li>
       <li>月の出勤（支払基礎日数）が17日未満の月は、実際には等級の計算から外れます。</li>
@@ -853,6 +855,20 @@ const fromCode = code => {
   return JSON.parse(decodeURIComponent(escape(atob(c))));
 };
 const msg = t => { document.getElementById("codeMsg").textContent = t; };
+const VERSION = "2026-12-11 r3";   // 更新したら変える（iPhoneで新しい版になっているかの確認用）
+document.getElementById("ver").textContent = VERSION;
+// クリップボードの中身を貼り付け欄に入れる（iPhoneでは「ペースト」の確認が出ることがあります）
+document.getElementById("pasteCode").onclick = async ()=>{
+  try{
+    const t = await navigator.clipboard.readText();
+    if(!t){ msg("クリップボードが空です。"); return; }
+    document.getElementById("codeBox").value = t;
+    msg("貼り付けました。「② 読み込む」を押してください。");
+  }catch(e){
+    msg("自動で貼り付けできませんでした。欄を長押しして「ペースト」してください。");
+    document.getElementById("codeBox").focus();
+  }
+};
 document.getElementById("copyCode").onclick = async ()=>{
   const code = toCode(state), box = document.getElementById("codeBox");
   try{ await navigator.clipboard.writeText(code); msg("コピーしました。LINEやメールで自分に送ってください。"); }
