@@ -844,7 +844,14 @@ function renderSettings(){
 
 // ===== 端末間の引き継ぎ（コードのコピー＆貼り付け）=====
 const toCode = obj => "ZK1:" + btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
-const fromCode = code => JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^ZK1:/,"")))));
+// 貼り付けで混ざった改行・スペース・全角文字などは取り除いてから読む
+const fromCode = code => {
+  let c = String(code).replace(/[Ａ-Ｚａ-ｚ０-９＋／＝：]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  // 「zk1:」のように小文字になっていてもOK
+  c = c.replace(/^[\s\S]*?ZK1:/i, "").replace(/[^A-Za-z0-9+\/=]/g, "");
+  while(c.length % 4) c += "=";
+  return JSON.parse(decodeURIComponent(escape(atob(c))));
+};
 const msg = t => { document.getElementById("codeMsg").textContent = t; };
 document.getElementById("copyCode").onclick = async ()=>{
   const code = toCode(state), box = document.getElementById("codeBox");
@@ -862,7 +869,7 @@ document.getElementById("loadCode").onclick = ()=>{
     s.settings = Object.assign(JSON.parse(JSON.stringify(DEFAULT.settings)), s.settings);
     state = s; save(); renderSettings(); render();
     document.getElementById("codeBox").value = ""; msg("読み込みました。");
-  }catch(e){ msg("読み込めませんでした。コードが途中で切れていないか確認してください。"); }
+  }catch(e){ msg("読み込めませんでした（" + (e && e.message ? e.message : e) + "）。コードが途中で切れていないか確認してください。"); }
 };
 
 document.getElementById("prev").onclick = ()=>{ viewYear--; render(); };
