@@ -12,6 +12,7 @@
     --earn:#2e7d32; --earn-bg:#e8f5e9; --accent:#1565c0;
   }
   *{box-sizing:border-box}
+  html{overflow-anchor:none}   /* 年の切り替えで自分で位置を合わせるので、ブラウザの自動調整は切る */
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:15px;line-height:1.5}
   .wrap{max-width:760px;margin:0 auto;padding:16px 12px 60px}
@@ -34,7 +35,7 @@
   .warn{background:#fff1f0;border:1px solid #f5c2c0;color:#8a1c1c;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
   .warn.y{background:#fff8e6;border-color:#f0d9a0;color:#7a4b00}
   /* month rows */
-  .row{display:grid;grid-template-columns:66px 1fr 146px;gap:8px;align-items:center;
+  .row{display:grid;grid-template-columns:58px 1fr 152px;gap:8px;align-items:center;
     padding:10px;border-radius:10px;margin-bottom:6px;border-left:6px solid transparent;background:#fafbfc}
   .row.ctl{background:var(--ctl-bg);border-left-color:var(--ctl)}
   .row.care{background:var(--care-bg);border-left-color:var(--care)}
@@ -44,12 +45,17 @@
   .row .info{font-size:13px}
   .row .info .lim{font-weight:700;font-size:14px}
   .row .status{font-size:12px;margin-top:2px}
+  .inp .adds{display:flex;gap:4px;justify-content:flex-end}
+  .inp .plus,.inp .minus{color:var(--accent);white-space:nowrap;touch-action:manipulation;font-size:12px}
+  .inp .plus{padding:3px 5px;min-height:30px}
+  .inp .minus{width:26px;height:30px;padding:0;margin-right:auto;font-size:15px;line-height:1}
+  .inp .xrow{display:flex;align-items:center;gap:2px}
   .inp{display:flex;flex-direction:column;gap:4px}
   .inp label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);justify-content:flex-end}
-  .inp input{width:58px;font:inherit;font-size:15px;padding:4px 6px;border:1px solid #c9d1d9;border-radius:6px;text-align:right;background:#fff}
-  .inp input.hol{font-size:13px;width:58px}
-  .inp input.yen{font-size:13px;width:76px}
+  .inp input{width:64px;font:inherit;padding:4px 6px;border:1px solid #c9d1d9;border-radius:6px;text-align:right;background:#fff}
+  .inp input.yen{width:74px}
   .ok{color:var(--earn)} .ng{color:var(--ctl);font-weight:700} .yel{color:var(--care);font-weight:700}
+  input,textarea{font-size:16px !important}   /* iPhoneは16px未満だと、タップしたとき画面が勝手に拡大する */
   /* grade cards */
   .opt{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
   .opt > div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -65,15 +71,30 @@
   .seg{font-size:13px;padding:4px 10px;border-radius:999px}
   .pick{cursor:pointer}
   .pick:hover{border-color:var(--accent) !important}
-  .todo{background:#eef5ff;border:1px solid #c5dbf5;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px}
-  .todo-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+  .todo{margin-bottom:14px;font-size:14px}
+  .todo-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;
+    background:#eef5ff;border:1px solid #c5dbf5;border-radius:12px;padding:10px 12px}   /* 1件ずつの枠 */
+  .todo-btns{display:flex;flex-direction:column;gap:8px;flex:0 0 clamp(84px,22%,170px)}
+  .todo-btns .seg{width:100%;padding:2px 8px;line-height:24px;border-radius:9px;white-space:nowrap;touch-action:manipulation;background:#fff;color:var(--ink);border-color:#c9d1d9}
+  .todo-btns .seg.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  /* 年の矢印：連打しても拡大（ダブルタップズーム）しないようにする */
+  .yearbar button,.yearnav button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .yearnav{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px}
+  .yearnav b{min-width:64px;text-align:center}
+  .yearnav button{min-width:48px;min-height:44px}
+  #setGrid input,#raiseBtn,#months input{scroll-margin-top:110px}   /* 「開く」で移動したとき、キーボードに隠れない高さに出す */
   details.fold{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fafbfc}
   details.fold summary{font-size:14px}
   .seg.on{background:var(--accent);border-color:var(--accent);color:#fff}
   table.mt{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:14px}
   table.mt th{font-size:12px;color:var(--sub);font-weight:400;text-align:left;border-bottom:1px solid var(--line);padding:4px}
   table.mt td{padding:6px 4px;border-bottom:1px solid var(--line)}
-  table.mt tr.sep td{border-top:3px solid #455a64}
+  table.mt tr.sep td{border:none;padding:5px 0 1px}
+  .sepline{display:flex;align-items:center;gap:6px;font-size:11px;color:#455a64;white-space:nowrap}   /* 36協定の年度の区切り：太線の左寄りに文字を埋め込む */
+  .sepline::before,.sepline::after{content:"";height:3px;background:#455a64;flex:1}
+  .sepline::before{flex:0 0 14px}
+  table.mt tr.yr td{background:#e9eef4;font-size:12px;line-height:16px;font-weight:700;padding:1px 6px;border-bottom:none}   /* 年の区切り：細い帯 */
+  table.mt .chip{white-space:nowrap}
   table.mt td.n{text-align:right;white-space:nowrap}
   table.mt .red{color:#d32f2f;font-weight:800;font-size:16px}
   ul.info{margin:8px 0 0 18px;padding:0}
@@ -110,7 +131,13 @@
 
   <div class="card">
     <h2>毎月の残業時間（月の合計を入力）</h2>
-    <div class="muted" style="margin-bottom:8px">
+    <div class="legend" style="margin:0 0 6px">
+      <span><span class="chip ctl">控える</span> 2〜4月</span>
+      <span><span class="chip care">注意</span> 6〜8月</span>
+      <span><span class="chip earn">稼ぎ月</span> それ以外</span>
+    </div>
+    <details class="more" style="margin:0 0 8px"><summary>説明を見る</summary>
+    <div class="muted" style="margin-top:6px">
       <span class="chip ctl">控える</span> 2〜4月勤務：4〜6月支給の給与で社会保険の等級が決まる月。残業すると10月支給から1年間の保険料が上がることがある<br>
       <span class="chip care">注意</span> 6〜8月勤務：昇給後の給与と重なる月。2等級以上上がると12月支給から保険料が上がる（随時改定）<br>
       <span class="chip earn">稼ぎ月</span> それ以外：残業しても等級に影響しない。月45hまで<br>
@@ -118,6 +145,11 @@
       ※ 残業＝時間外の合計。休日＝休日出勤した時間。深夜＝22時〜翌5時に働いた時間（残業に含まれる分もここに入力）。通勤＝その月に出た通勤手当（円）。休日・深夜・通勤はある月だけ<br>
       ※ 通勤手当も等級の計算に入るので、<span class="chip ctl">控える</span>月は出社が多いと等級が上がりやすくなります<br>
       ※ 自社の36協定の集計期間は 5月〜翌4月 です
+    </div></details>
+    <div class="yearnav">
+      <button id="prevM" aria-label="前の年">◀</button>
+      <b id="yearLabelM"></b>
+      <button id="nextM" aria-label="次の年">▶</button>
     </div>
     <div id="months"></div>
   </div>
@@ -155,7 +187,7 @@
       <button id="pasteCode">貼付</button>
       <button id="loadCode">読込</button>
     </div>
-    <textarea id="codeBox" rows="3" placeholder="引継コード（「貼付」で入ります。長押しで「ペースト」でもOK）" style="width:100%;margin-top:10px;font:inherit;font-size:12px;padding:6px;border:1px solid #c9d1d9;border-radius:6px"></textarea>
+    <textarea id="codeBox" rows="3" placeholder="引継コード（「貼付」で入ります。長押しで「ペースト」でもOK）" style="width:100%;margin-top:10px;font:inherit;padding:6px;border:1px solid #c9d1d9;border-radius:6px"></textarea>
     <div class="muted" id="codeMsg" style="margin-top:6px"></div>
   </div>
 
@@ -472,6 +504,7 @@ function zuiji(y){
 // ===== 描画 =====
 function render(){
   document.getElementById("yearLabel").textContent = viewYear + "年（勤務月）";
+  document.getElementById("yearLabelM").textContent = viewYear + "年";
   renderPlan(); bindTodo(); renderKyotei(); renderGrades(); renderMonths(); renderGradeTable();
   if(typeof updateCalcs === "function") updateCalcs();   // 設定欄の自動計算（年収の見込みなど）も更新
 }
@@ -481,6 +514,8 @@ function markDone(id){ state.done = state.done || {}; state.done[id] = true; sav
 function todoList(){
   const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate(), list = [];
   const id = s => s + "-" + y;
+  const last = addM(curKey(), -1);   // 先月の残業が未入力なら知らせる（入れると自動で消える）
+  if(isMissing(last)) list.push(["ot-" + last, `<b>${parse(last)[1]}月の残業時間</b>（月の合計）を入れる`]);
   if(m === 4) list.push([id("apr"), "4月支給の明細が来たら：<b>保険料3つ</b>（健康保険・子ども支援金・厚生年金）と、税金の欄の<b>雇用保険料・総支給額</b>を入れ直す（料率が変わることがあります）"]);
   if(m === 7 && d >= 20) list.push([id("bonusS"), "夏の賞与が出たら（7/25）：税金の欄の<b>夏の賞与</b>に額面を入れる"]);
   if(m === 8) list.push([id("raise"), "8月支給の明細が来たら：設定の<b>「昇給した」ボタン</b>を押して、新しい基本給などを入れる"]);
@@ -493,11 +528,33 @@ function todoList(){
   }
   return list.filter(([k]) => !(state.done && state.done[k]));
 }
+// 「開く」で移動する入力欄（保険料3つは、先頭の健康保険料へ）
+const TODO_FIELD = {apr:"s_kenpoAmt", oct:"s_kenpoAmt", dec:"s_kenpoAmt", bonusS:"s_bonusS", bonusW:"s_bonusW", raise:"raiseBtn", nencho:"s_otherDed"};
+function openField(id){
+  const el = document.getElementById(id); if(!el) return;
+  for(let p = el.parentElement; p; p = p.parentElement) if(p.tagName === "DETAILS") p.open = true;   // 折りたたみを開く
+  // iPhoneはタップの処理の中ですぐ focus しないとキーボードが出ない（setTimeout などは使わない）
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:"start"});
+}
+function openMonth(k){   // 毎月の入力欄の、その月の「残業」へ
+  viewYear = parse(k)[0]; render();
+  const el = document.querySelector(`#months input[data-k="${k}"][data-f="ot"]`); if(!el) return;
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:"start"});
+}
+// 画面を作り直しても、el（作り直される場合は find() で探し直す）が画面の同じ位置に残るようにする
+function keepPos(el, fn, find){
+  const top = el.getBoundingClientRect().top;
+  fn();
+  const e2 = find ? find() : el;
+  if(e2) window.scrollBy(0, e2.getBoundingClientRect().top - top);
+}
 function renderTodo(){
   const list = todoList();
   if(!list.length) return "";
   return `<div class="todo"><b>今月やること</b>${list.map(([k,t]) =>
-    `<div class="todo-row"><span>${t}</span><button class="seg" data-done="${k}">やった</button></div>`).join("")}</div>`;
+    `<div class="todo-row"><span>${t}</span><span class="todo-btns">${k.startsWith("ot-") ? `<button class="seg" data-openm="${k.slice(3)}">開く</button>` : `<button class="seg done" data-done="${k}">済み</button><button class="seg" data-open="${TODO_FIELD[k.split("-")[0]]}">開く</button>`}</span></div>`).join("")}</div>`;
 }
 
 // 40歳になったら介護保険料が始まるお知らせ
@@ -517,7 +574,7 @@ function renderKyotei(){
   const pct = Math.min(100, st.total/360*100);
   let html = `<h2>36協定　${ky}年度（${S().kyoteiStart}月〜翌${(S().kyoteiStart+10)%12+1}月）</h2>
     <div class="muted">自社の36協定の集計期間は 5月〜翌4月</div>
-    <div>年間の時間外：<b>${h1(st.total)}h</b> ／ 360h　<span class="muted">残り ${h1(Math.max(0,360-st.total))}h</span></div>
+    <div>年間の時間外：<b>${h1(st.total)}h</b> ／ 360h</div>
     <div class="bar ${st.total>360?'over':''}"><i style="width:${pct}%"></i></div>
     ${remainLine(ky, st)}
     <div class="muted">月45h・年360h以内ならOK。危ないときだけ下に警告が出ます。</div>`;
@@ -544,14 +601,13 @@ function remainLine(ky, st){
   const cur = key(now.getFullYear(), now.getMonth()+1);
   let n = 0;
   for(let i=0;i<12;i++){ const k = key(ky, S().kyoteiStart+i); if(k >= cur && !entry(k)) n++; }
-  if(n === 0) return "";
+  if(n === 0) return `<div class="muted">残り ${h1(Math.max(0, 360 - st.total))}h</div>`;
   const miss = missingPast(ky);
   const left = Math.max(0, 360 - st.total - missSum(miss));
   const v = left / n;
   const missNote = miss.length ? `<div class="warn y">実績が未入力の月があります：${missText(miss)}。この時間働いたとみなして残りを計算しています。入れると正確になります。</div>` : "";
-  return missNote + (v >= 45
-    ? `<div class="big">残り${n}ヶ月は <span class="hl">45h/月</span> まで<span class="muted">（月の上限）</span></div>`
-    : `<div class="big">残り${n}ヶ月で割ると <span class="hl">${h1(v)}h/月</span> まで</div>`);
+  return missNote + `<div class="big">この年度は、あと <span class="hl">${h1(left)}h</span></div>
+    <div class="muted">参考：残り${n}ヶ月の平均だと ${v >= 45 ? "45.0h/月（月の上限）" : h1(v) + "h/月"}。毎月の目標は、上の残業プランを見てください。</div>`;
 }
 
 function curGrade(){
@@ -717,6 +773,8 @@ function buildPlan(){
 }
 function bindTodo(){
   document.querySelectorAll("#plan button[data-done]").forEach(b => b.onclick = () => { markDone(b.dataset.done); render(); });
+  document.querySelectorAll("#plan button[data-open]").forEach(b => b.onclick = () => openField(b.dataset.open));
+  document.querySelectorAll("#plan button[data-openm]").forEach(b => b.onclick = () => openMonth(b.dataset.openm));
 }
 function renderPlan(){
   PLAN_LEVEL = {};
@@ -736,12 +794,13 @@ function renderPlan(){
     const kd = kind(k);
     const val = e ? `実績 <b>${h1(Number(e.ot)||0)}h</b>` : (p ? `<span class="red">${h1(p.target)}h</span>` : "—");
     const note = e ? "入力済み" : (p ? p.note : "");
-    const sep = m === Number(S().kyoteiStart) && k !== horizon[0];   // 36協定の起算月の上に太線
-    rows += `<tr${sep?' class="sep"':''}><td><b>${y!==now.getFullYear()?y+"年":""}${m}月</b></td><td>${label[(p&&p.kind)||kd]}</td><td class="n">${val}</td><td class="muted">${note}</td></tr>`;
+    if(k === horizon[0] || m === 1) rows += `<tr class="yr"><td colspan="4">${y}年</td></tr>`;   // 年の区切り
+    if(m === Number(S().kyoteiStart) && k !== horizon[0]) rows += `<tr class="sep"><td colspan="4"><div class="sepline">36協定 ${kyoteiYear(k)}年度（年360hの枠が新しくなる）</div></td></tr>`;
+    rows += `<tr><td style="white-space:nowrap"><b>${m}月</b></td><td>${label[(p&&p.kind)||kd]}</td><td class="n">${val}</td><td class="muted">${note}</td></tr>`;
   }
   document.getElementById("plan").innerHTML = renderTodo() + age40Notice() + `<h2>これからの残業プラン（手取り最大・損しない）</h2>
     <div class="muted">今月から12ヶ月の目標です。36協定（月45h・年360h）の枠を、手取りが一番増える順に割り振っています。実績を入れるたびに自動で組み直します。</div>
-    <table class="mt"><tr><th>勤務月</th><th></th><th style="text-align:right">目標</th><th>理由</th></tr>${rows}</table>
+    <table class="mt"><tr><th style="white-space:nowrap">勤務月</th><th></th><th style="text-align:right">目標</th><th>理由</th></tr>${rows}</table>
     <div class="muted">目標は「この時間まで」の上限です。目標より少なくても損はありません。ただし控える・注意の月で②を目標にしているときは、①〜②の間で止まると損になります。</div>`;
 }
 
@@ -850,6 +909,8 @@ function renderGrades(){
   document.querySelectorAll("#grades button.seg").forEach(b => b.onclick = () => setChoice(b.dataset.type, Number(b.dataset.y), b.dataset.c));
 }
 
+const EXTRA = [["hol","休日","h","hol"],["night","深夜","h","hol"],["commute","通勤","円","yen"]];
+const openRows = new Set();   // 「＋」で開いた欄（"2026-12|hol" の形）。入力がある欄はいつも開く
 function renderMonths(){
   const y = viewYear;
   const t = teiji(y), z = zuiji(y);
@@ -882,6 +943,8 @@ function renderMonths(){
       let pc = pace(k); if(pc !== null && pc >= cap) pc = null;   // 45h以上のペースは表示しない
       info = `<div class="lim">上限 ${h1(cap)}h</div><div class="muted">${pc!==null?`年360hペースなら ${h1(pc)}h`:""}${kd==="earn"?(pc!==null?"・":"")+"等級に影響なし":""}</div>`;
     }
+    const filled = f => e[f] !== "" && e[f] != null, isOpen = f => filled(f) || openRows.has(k + "|" + f);
+    const shown = EXTRA.filter(([f]) => isOpen(f)), hidden = EXTRA.filter(([f]) => !isOpen(f));
     const row = document.createElement("div");
     row.className = "row " + kd;
     row.innerHTML = `
@@ -889,12 +952,18 @@ function renderMonths(){
       <div class="info">${info}</div>
       <div class="inp">
         <label>残業<span class="u"><input type="text" inputmode="decimal" data-k="${k}" data-f="ot" value="${comma(e.ot)}"><span>h</span></span></label>
-        <label>休日<span class="u"><input class="hol" type="text" inputmode="decimal" data-k="${k}" data-f="hol" value="${comma(e.hol)}"><span>h</span></span></label>
-        <label>深夜<span class="u"><input class="hol" type="text" inputmode="decimal" data-k="${k}" data-f="night" value="${comma(e.night)}"><span>h</span></span></label>
-        <label>通勤<span class="u"><input class="yen" type="text" inputmode="decimal" data-k="${k}" data-f="commute" value="${comma(e.commute)}"><span>円</span></span></label>
+        ${shown.map(([f,l,u,c]) => `<div class="xrow">${filled(f) ? "" : `<button class="minus" data-tgl="${k}|${f}" aria-label="${l}を閉じる">−</button>`}<label style="margin-left:auto">${l}<span class="u"><input class="${c}" type="text" inputmode="decimal" data-k="${k}" data-f="${f}" value="${comma(e[f])}"><span>${u}</span></span></label></div>`).join("")}
+        ${hidden.length ? `<div class="adds">${hidden.map(([f,l]) => `<button class="plus" data-tgl="${k}|${f}">＋${l}</button>`).join("")}</div>` : ""}
       </div>`;
     box.appendChild(row);
   }
+  box.querySelectorAll("button[data-tgl]").forEach(b => b.onclick = () => {
+    const id = b.dataset.tgl, [k, f] = id.split("|"), on = !openRows.has(id);
+    if(on) openRows.add(id); else openRows.delete(id);
+    const ot = () => document.querySelector(`#months input[data-k="${k}"][data-f="ot"]`);
+    keepPos(ot(), renderMonths, ot);
+    if(on) document.querySelector(`#months input[data-k="${k}"][data-f="${f}"]`).focus();   // 開いたらそのまま入力できる
+  });
   box.querySelectorAll("input").forEach(inp=>{
     inp.addEventListener("change", ev=>{
       const k = ev.target.dataset.k, f = ev.target.dataset.f, v = ev.target.value;
@@ -902,7 +971,8 @@ function renderMonths(){
       state.months[k][f] = num(v);
       const blank = v => v === "" || v == null;
       if(blank(state.months[k].ot) && blank(state.months[k].hol) && blank(state.months[k].night) && blank(state.months[k].commute)) delete state.months[k];
-      save(); render();
+      save();
+      keepPos(ev.target, render, () => document.querySelector(`#months input[data-k="${k}"][data-f="${f}"]`));   // 空にして閉じた欄は位置合わせなし
     });
   });
 }
@@ -1000,7 +1070,7 @@ function renderSettings(){
     const t = ev.target;
     S()[t.dataset.s] = t.dataset.t==="number" ? num(t.value) : t.value; save();
     if(t.dataset.t==="number") t.value = comma(S()[t.dataset.s]);
-    updateCalcs(); render();
+    keepPos(t, () => { updateCalcs(); render(); });
   }));
 }
 
@@ -1015,7 +1085,7 @@ const fromCode = code => {
   return JSON.parse(decodeURIComponent(escape(atob(c))));
 };
 const msg = t => { document.getElementById("codeMsg").textContent = t; };
-const VERSION = "2026-12-15 5版";   // 更新したら変える（iPhoneで新しい版になっているかの確認用）
+const VERSION = "2026-12-24 8版";   // 更新したら変える（iPhoneで新しい版になっているかの確認用）
 document.getElementById("ver").textContent = VERSION;
 // クリップボードの中身を貼り付け欄に入れる（iPhoneでは「ペースト」の確認が出ることがあります）
 // クリップボードから貼り付け欄へ。成功したら true
@@ -1052,8 +1122,18 @@ document.getElementById("loadCode").onclick = ()=>{
   }catch(e){ msg("読み込めませんでした（" + (e && e.message ? e.message : e) + "）。コードが途中で切れていないか確認してください。"); }
 };
 
-document.getElementById("prev").onclick = ()=>{ viewYear--; render(); };
-document.getElementById("next").onclick = ()=>{ viewYear++; render(); };
+// 入力中にボタンを押したとき：先に入力を確定してからボタンの処理をする（作り直しでボタンが消えて、押しても反応しないのを防ぐ）
+document.addEventListener("mousedown", ev => { if(ev.target.closest("button")) ev.preventDefault(); });
+document.addEventListener("click", ev => {
+  const a = document.activeElement;
+  if(ev.target.closest("button") && a && a.tagName === "INPUT") a.blur();
+}, true);
+// 年の切り替え：年ごとに表示の量が違っても、押したボタンが画面の同じ位置に残るようにスクロールを合わせる
+function moveYear(btn, d){
+  keepPos(btn, () => { viewYear += d; render(); });
+}
+for(const [id, d] of [["prev",-1],["next",1],["prevM",-1],["nextM",1]])
+  document.getElementById(id).onclick = ev => moveYear(ev.currentTarget, d);
 renderSettings(); render();
 </script>
 </body>
